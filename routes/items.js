@@ -2,30 +2,38 @@ const express = require('express');
 
 const router = express.Router();
 
-const items = [
-    {
-        id: 1,
-        title: 'My first note',
-        type: 'note',
-        content: 'Learning Node.js'
-    },
-    {
-        id: 2,
-        title: 'Google',
-        type: 'link',
-        content: 'https://google.com'
-    },
-    {
-        id: 3,
-        title: 'React learning',
-        type: 'note',
-        content: 'Learning React'
-    }
-];
+const db = require('../db');
+
+
 // Get all items
+
+
 router.get('/', (req, res) => {
 
     const type = req.query.type;
+    const search = req.query.search;
+    const sort = req.query.sort || 'newest';
+
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 10;
+
+    if (sort !== 'newest' && sort !== 'oldest') {
+    return res.status(400).json({
+        message: 'Sort must be newest or oldest'
+    });
+}
+
+    if (!Number.isInteger(page) || page < 1) {
+        return res.status(400).json({
+            message: 'Page must be a positive integer'
+        });
+    }
+
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+        return res.status(400).json({
+            message: 'Limit must be between 1 and 50'
+        });
+    }
 
     if (type && type !== 'note' && type !== 'link') {
         return res.status(400).json({
@@ -33,20 +41,61 @@ router.get('/', (req, res) => {
         });
     }
 
-    if (type) {
-        const filteredItems = items.filter(item => item.type === type);
+    const offset = (page - 1) * limit;
 
-        return res.json(filteredItems);
+    const conditions = [];
+    const params = [];
+
+    if (type) {
+        conditions.push('type = ?');
+        params.push(type);
     }
 
-    res.json(items);
-}); 
+    if (search) {
+        conditions.push('title LIKE ?');
+        params.push(`%${search}%`);
+    }
+
+    const whereClause = conditions.length
+        ? `WHERE ${conditions.join(' AND ')}`
+        : '';
+
+    const totalResult = db.prepare(`
+        SELECT COUNT(*) AS total
+        FROM items
+        ${whereClause}
+    `).get(...params);
+
+    const total = totalResult.total;
+    const orderBy = sort === 'newest'
+    ? 'created_at DESC, id DESC'
+    : 'created_at ASC, id ASC';
+
+    const items = db.prepare(`
+        SELECT *
+        FROM items
+        ${whereClause}
+        ORDER BY ${orderBy}
+        LIMIT ? OFFSET ?
+    `).all(...params, limit, offset);
+
+    res.json({
+        page,
+        limit,
+        total,
+        items
+    });
+});
+
 // Get item by ID
+
 router.get('/:id', (req, res) => {
 
     const id = Number(req.params.id);
 
-    const foundItem = items.find(item => item.id === id);
+    const foundItem = db.prepare(
+        'SELECT * FROM items WHERE id = ?'
+    ).get(id);
 
     if (!foundItem) {
         return res.status(404).json({
@@ -56,7 +105,9 @@ router.get('/:id', (req, res) => {
 
     res.json(foundItem);
 });
+
 // Add new item
+
 router.post('/', (req, res) => {
 
     const { title, type, content } = req.body;
@@ -85,37 +136,46 @@ router.post('/', (req, res) => {
         });
     }
 
-    const newId = Math.max(...items.map(item => item.id), 0) + 1;
+    const result = db.prepare(`
+        INSERT INTO items (title, type, content)
+        VALUES (?, ?, ?)
+    `).run(title, type, content);
 
-    const newItem = {
-        id: newId,
-        title,
-        type,
-        content
-    };
-
-    items.push(newItem);
+    const newItem = db.prepare(
+        'SELECT * FROM items WHERE id = ?'
+    ).get(result.lastInsertRowid);
 
     res.status(201).json(newItem);
 });
+
 // Update item
 router.put('/:id', (req, res) => {
 
     const id = Number(req.params.id);
 
-    const foundItem = items.find(item => item.id === id);
+    const { title, type, content } = req.body;
 
-    if (!foundItem) {
+    // Check if item exists
+    const existingItem = db.prepare(
+        'SELECT * FROM items WHERE id = ?'
+    ).get(id);
+
+    if (!existingItem) {
         return res.status(404).json({
             message: 'Item not found'
         });
     }
 
-    const { title, type, content } = req.body;
-
-    if (!title || title.length >= 100) {
+    // Validation
+    if (!title) {
         return res.status(400).json({
-            message: 'Title is required and must be less than 100 characters'
+            message: 'Title is required'
+        });
+    }
+
+    if (title.length >= 100) {
+        return res.status(400).json({
+            message: 'Title must be less than 100 characters'
         });
     }
 
@@ -131,26 +191,34 @@ router.put('/:id', (req, res) => {
         });
     }
 
-    foundItem.title = title;
-    foundItem.type = type;
-    foundItem.content = content;
+    // Update item
+    db.prepare(`
+        UPDATE items
+        SET title = ?, type = ?, content = ?
+        WHERE id = ?
+    `).run(title, type, content, id);
 
-    res.json(foundItem);
+    // Get updated item
+    const updatedItem = db.prepare(
+        'SELECT * FROM items WHERE id = ?'
+    ).get(id);
+
+    res.json(updatedItem);
 });
 // Delete item
 router.delete('/:id', (req, res) => {
 
     const id = Number(req.params.id);
 
-    const itemIndex = items.findIndex(item => item.id === id);
+    const result = db.prepare(
+        'DELETE FROM items WHERE id = ?'
+    ).run(id);
 
-    if (itemIndex === -1) {
+    if (result.changes === 0) {
         return res.status(404).json({
             message: 'Item not found'
         });
     }
-
-    items.splice(itemIndex, 1);
 
     res.json({
         message: 'Item deleted successfully'
