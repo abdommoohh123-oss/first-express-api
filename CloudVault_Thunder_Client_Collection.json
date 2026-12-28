@@ -1,0 +1,172 @@
+# Thunder Client API Documentation
+
+## Collection: CloudVault - Task 2
+
+**Base URL:** `http://localhost:3000`
+
+### Requests (No Folder)
+
+### GET /api/items
+- **Name**: Get All Items
+
+
+---
+
+### GET /api/items/1
+- **Name**: Get Item By ID
+
+
+---
+
+### GET /api/items
+- **Name**: Filter Notes
+- **Query Params**:
+  - `type`: `note`
+
+
+---
+
+### GET /api/items
+- **Name**: Filter Links
+- **Query Params**:
+  - `type`: `link`
+
+
+---
+
+### POST /api/items
+- **Name**: Create Item
+
+**Request Body** (json):
+
+```json
+{
+    "title": "My new note",
+    "type": "note",
+    "content": "Learning Express"
+}
+```
+
+---
+
+### PUT /api/items/1
+- **Name**: Update Item
+
+**Request Body** (json):
+
+```json
+{
+    "title": "Updated note",
+    "type": "note",
+    "content": "Updated content"
+}
+```
+
+---
+
+### DELETE /api/items/1
+- **Name**: Delete Item
+
+
+---
+
+### GET /api/items
+- **Name**: Get All Items
+
+
+---
+
+### GET /api/items/7
+- **Name**: Get Item by ID
+
+
+---
+
+### GET /api/items
+- **Name**: Search Items
+- **Query Params**:
+  - `search`: `react`
+
+
+---
+
+### GET /api/items
+- **Name**: Filter by Type
+- **Query Params**:
+  - `type`: `note`
+
+
+---
+
+### GET /api/items
+- **Name**: Pagination
+- **Query Params**:
+  - `page`: `1`
+  - `limit`: `2`
+
+
+---
+
+### GET /api/items
+- **Name**: Sorting Newest
+- **Query Params**:
+  - `sort`: `newest`
+
+
+---
+
+### GET /api/items
+- **Name**: Sorting Oldest
+- **Query Params**:
+  - `sort`: `oldest`
+
+
+---
+
+### GET /api/items
+- **Name**: Combined Query
+- **Query Params**:
+  - `type`: `note`
+  - `search`: `react`
+  - `page`: `1`
+  - `limit`: `5`
+
+
+---
+
+### POST /api/items
+- **Name**: Create Item
+
+**Request Body** (json):
+
+```json
+{
+    "title": "Persistence Test",
+    "type": "note",
+    "content": "Testing SQLite persistence"
+}
+```
+
+---
+
+### PUT /api/items/5
+- **Name**: Update Item
+
+**Request Body** (json):
+
+```json
+{
+    "title": "Persistence Testtttttt",
+    "type": "note",
+    "content": "Testing SQLite persistence"
+}
+```
+
+---
+
+### DELETE /api/items/6
+- **Name**: Delete Item
+
+
+---
+
